@@ -110,8 +110,9 @@ function percentages(t) {
   return out;
 }
 function cgpaOf(t) {
+  // Filler words may stack: "CGPA of at least 7.0", "CGPA should be above 7".
   const v = firstNum(t, [
-    "(?:cgpa|gpa)\\s*(?:of|is|:|=|>=|>|at least|minimum|min\\.?|above|more than|not less than|required)?\\s*" + NUM,
+    "(?:cgpa|gpa)(?:\\s*(?:of|is|are|at least|minimum|min\\.?|above|more than|greater than|not less than|required|should be|must be|>=|>|=|:))*\\s*" + NUM,
     NUM + "\\s*(?:cgpa|gpa)\\b"
   ]);
   return v != null && v >= 0 && v <= 10 ? v : null;
@@ -122,7 +123,7 @@ function backlogCount(t) {
   return firstNum(t, [
     "(?:at most|maximum|max\\.?|up to|no more than|not more than|<=)\\s*" + NUM + "\\s+(?:active\\s+)?(?:backlogs?|arrears?)",
     NUM + "\\s+(?:active\\s+)?(?:backlogs?|arrears?|back papers?)\\b",
-    "(?:backlogs?|arrears?)(?:\\s+count)?\\s*(?::|=|is|of)?\\s*" + NUM
+    "(?:backlogs?|arrears?)(?:\\s*(?:count|:|=|is|are|of))*\\s*" + NUM
   ]);
 }
 function gradYears(t) {
@@ -198,7 +199,7 @@ function extractRequirements(orig) {
   if (langSeg) for (const l of LANGUAGES) if (new RegExp("\\b" + l + "\\b").test(langSeg[1])) add("lang:" + l, "true", true);
   if (/only (?:female|women|woman) candidates|female candidates only|women only|open only to (?:female|women)/.test(t)) add("gender", "in", ["female"]);
   if (/only (?:male|men|man) candidates|male candidates only|men only|open only to (?:male|men)/.test(t)) add("gender", "in", ["male"]);
-  const ageMax = firstNum(t, ["(?:age|aged)[^.]{0,20}(?:at most|maximum|up to|below|under|not more than)\\s*" + NUM]);
+  const ageMax = firstNum(t, ["(?:age|aged)[^.]{0,25}(?:at most|maximum|up to|below|under|not more than|not exceed|should not exceed)\\s*" + NUM]);
   if (ageMax != null) add("age", "max", ageMax);
   const ageMin = firstNum(t, ["(?:age|aged)[^.]{0,20}(?:at least|minimum|above|over)\\s*" + NUM]);
   if (ageMin != null) add("age", "min", ageMin);
@@ -272,7 +273,7 @@ function authority(t) {
   return 2; // a plain record, profile, resume or application form
 }
 
-const NAME_STOP = new Set(["official","exam","placement","policy","final","draft","correction","notice","record","message","senior","university","department","the","this","student","candidate","eligibility","drive","result","attendance","branch","degree","semester","internship","certificate","transcript","profile","resume","application","update","revised","amended","library","hostel","canteen","workshop","seminar","course","faculty","principal","registrar","cell","office","committee","announcement","circular","reminder","schedule","timetable"]);
+const NAME_STOP = new Set(["official","exam","placement","policy","final","draft","correction","notice","record","message","senior","university","department","the","this","student","candidate","eligibility","drive","result","attendance","branch","degree","semester","internship","certificate","transcript","profile","resume","application","update","revised","amended","library","hostel","canteen","workshop","seminar","course","faculty","principal","registrar","cell","office","committee","announcement","circular","reminder","schedule","timetable","does","is","can","what","who","will","should"]);
 function relevantTo(doc, student, company) {
   if (!student) return true;
   if (doc.lower.includes(student)) return true;
@@ -287,13 +288,16 @@ function relevantTo(doc, student, company) {
 function policyInfo(doc, company) {
   const t = doc.lower; const reqs = extractRequirements(doc.text);
   const looksPolicy = /policy|eligibility|eligible|criteria|requirements|requires|drive/.test(t);
+  // A document calling itself a drive/eligibility policy is never a student
+  // record, even if its requirements phrasing defeats the parser.
+  const strongPolicy = /(?:drive|eligibility|placement|company) policy|policy\s*\(|policy\s*:|final policy|draft policy|revised policy/.test(t);
   let score = reqs.length * 2;
   if (/final|revised|amended|updated policy|new policy|latest policy/.test(t)) score += 6;
   if (/draft|proposed|old policy|previous policy|superseded|withdrawn|outdated/.test(t)) score -= 8;
   if (/official|placement (?:office|cell)|company notice/.test(t)) score += 3;
   if (doc.auth === 0) score -= 20;
   if (company) score += t.includes(company) ? 8 : (/drive|policy/.test(t) ? -4 : 0);
-  return { doc, reqs, score, isPolicy: looksPolicy && reqs.length > 0 };
+  return { doc, reqs, score, isPolicy: strongPolicy || (looksPolicy && reqs.length > 0) };
 }
 
 const GAP_RE = /pending|awaited|awaiting|not yet (?:declared|announced|updated|submitted|available)|under verification|to be (?:declared|announced|updated)|not submitted|missing|no record|not on file|yet to be/;
@@ -399,7 +403,7 @@ function decide(input) {
   });
   if (!docs.length) return { case_id: caseId, decision: "insufficient_info", evidence: [], reason: "No documents were supplied." };
 
-  const studentM = question.match(/does ([A-Z][a-z]+)/) || question.match(/is ([A-Z][a-z]+) (?:eligible|qualified)/) || question.match(/can ([A-Z][a-z]+) (?:apply|qualify)/) || question.match(/^([A-Z][a-z]+)\b/);
+  const studentM = question.match(/does ([A-Z][a-z]+)/i) || question.match(/is ([A-Z][a-z]+) (?:eligible|qualified)/i) || question.match(/can ([A-Z][a-z]+) (?:apply|qualify)/i) || question.match(/^([A-Z][a-z]+)\b/);
   const student = studentM && !NAME_STOP.has(studentM[1].toLowerCase()) ? studentM[1].toLowerCase() : null;
   let company = null;
   const companyM = question.match(/([A-Z][A-Za-z0-9&.-]+) drive\b/) || question.match(/for (?:the )?([A-Z][A-Za-z0-9&.-]+)\b/);
