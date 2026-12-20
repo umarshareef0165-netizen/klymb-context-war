@@ -5,6 +5,9 @@ packet of up to 30 short records and answers one question — does this student
 qualify for this drive? — citing the **smallest set of records that proves
 the answer**, never more than five.
 
+**Live demo:** https://klymb-context-war-orpin.vercel.app
+**Live API:** `POST https://klymb-context-war-orpin.vercel.app/api/context-war`
+
 The packet is adversarial: a draft policy that a final policy replaced, a
 senior's confident message, records about other students and other drives,
 and an official correction that can flip the answer. Citing everything is
@@ -84,6 +87,7 @@ in-process in milliseconds, identical input giving identical output.
 | `api/context-war.js` | The whole agent: parser, authority ranking, decision and minimal-evidence selection, as a Vercel serverless function |
 | `index.html` | Demo homepage and live case tester |
 | `PROMPTS.md` | AI-usage log: the brief, design decisions, testing and known limits |
+| `package.json` | Zero dependencies; Node >= 18 |
 
 ## Known limits
 
