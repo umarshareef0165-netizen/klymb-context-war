@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Context War — which five records prove it?</title>
+<meta name="description" content="Klymb Vibe Code Hackathon, Problem 1: an eligibility agent that cites the smallest set of records that proves its answer.">
+<style>
+  :root{--bg:#0b0f1a;--panel:#121a2e;--panel2:#0f1626;--line:#24314f;--text:#e8edf7;--muted:#9fb0cc;--accent:#6ee7a8;--accent2:#7dd3fc;--warn:#fbbf24;--bad:#f87171}
+  *{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1000px 500px at 80% -10%,#1d2c52 0,var(--bg) 55%);color:var(--text)}
+  a{color:var(--accent2)} .wrap{max-width:1120px;margin:0 auto;padding:28px 20px 64px}
+  header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+  .brand{font-weight:800;letter-spacing:.14em;font-size:13px;color:var(--muted)} .brand b{color:var(--text)}
+  .pill{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--muted)}
+  h1{font-size:clamp(34px,6vw,62px);line-height:1.04;margin:44px 0 14px;max-width:820px}
+  h1 .hl{color:var(--accent)} .lede{font-size:18px;line-height:1.6;color:var(--muted);max-width:760px;margin:0 0 28px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px} @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:20px}
+  .card h2{margin:0 0 6px;font-size:17px} .card p{color:var(--muted);line-height:1.55;font-size:14px}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+  button{cursor:pointer;border:1px solid var(--line);background:#182440;color:var(--text);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600}
+  button:hover{border-color:var(--accent2)} button.active{background:var(--accent);color:#06281a;border-color:var(--accent)}
+  button.run{background:var(--accent);color:#06281a;border-color:var(--accent);padding:11px 22px;font-size:15px}
+  textarea{width:100%;min-height:330px;background:#0a0f1d;color:#dbe7ff;border:1px solid var(--line);border-radius:12px;padding:14px;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .row{display:flex;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap} .hint{color:var(--muted);font-size:13px}
+  .badge{display:inline-block;padding:6px 14px;border-radius:999px;font-weight:800;font-size:14px;letter-spacing:.02em}
+  .badge.eligible{background:#0c3524;color:var(--accent);border:1px solid var(--accent)}
+  .badge.ineligible{background:#3a1420;color:var(--bad);border:1px solid var(--bad)}
+  .badge.insufficient_info{background:#3a2c0c;color:var(--warn);border:1px solid var(--warn)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0} .chip{background:#182440;border:1px solid var(--accent2);color:var(--accent2);border-radius:8px;padding:4px 10px;font:700 13px ui-monospace,monospace}
+  .doc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:13.5px;line-height:1.5;color:var(--muted)}
+  .doc b{color:var(--text);font-family:ui-monospace,monospace} .doc.cited{border-color:var(--accent);background:#0e2419;color:#cdeedd}
+  pre{background:#0a0f1d;border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto;font:12.5px/1.6 ui-monospace,Menlo,Consolas,monospace;color:#dbe7ff}
+  .how{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:18px} @media(max-width:860px){.how{grid-template-columns:1fr}}
+  .how .n{font:800 13px ui-monospace,monospace;color:var(--accent)} footer{margin-top:36px;color:var(--muted);font-size:13px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><b>CONTEXT WAR</b> · KLYMB VIBE CODE HACKATHON · PROBLEM 1</div>
+    <div class="pill">Live API · POST /api/context-war · no sign-in</div>
+  </header>
+
+  <h1>Which five records, or fewer, <span class="hl">prove</span> whether a student qualifies?</h1>
+  <p class="lede">Thirty short records. A draft policy, a senior's confident message, an official correction that flips the answer. This agent settles which policy governs, weighs every record by authority, and cites the <b>smallest set that proves its decision</b> — nothing more.</p>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Try a case</h2>
+      <p>Pick a preset or edit the JSON, then run it against the live endpoint exactly as the judges will.</p>
+      <div class="presets" id="presets"></div>
+      <textarea id="input" spellcheck="false" aria-label="Case JSON"></textarea>
+      <div class="row">
+        <button class="run" id="run">Run POST /api/context-war</button>
+        <span class="hint" id="status">Ready.</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Decision &amp; evidence</h2>
+      <p id="reason">Run a case to see the decision, the cited records highlighted in the packet, and why.</p>
+      <div id="verdict"></div>
+      <div class="chips" id="chips"></div>
+      <div id="docs"></div>
+      <pre id="raw" hidden></pre>
+    </section>
+  </div>
+
+  <div class="how">
+    <section class="card"><div class="n">01 · SETTLE THE POLICY</div><h2>Final beats draft</h2><p>A final, revised or amended policy replaces its draft and any older version. The drive named in the question beats other companies' drives, and an unofficial message never becomes policy.</p></section>
+    <section class="card"><div class="n">02 · WEIGH THE RECORDS</div><h2>Authority, then corrections</h2><p>Official records and corrections outrank plain records; rumours and seniors' messages are ignored as proof. An official correction replaces the record it corrects — one changed fact can reverse the answer.</p></section>
+    <section class="card"><div class="n">03 · CITE THE MINIMUM</div><h2>Proof, not padding</h2><p>Eligible: policy + a proof per requirement, chosen by exact set-cover. Ineligible: policy + one disqualifier. Insufficient: policy + the pending record, or both records that conflict at equal authority.</p></section>
+  </div>
+
+  <section class="card" style="margin-top:18px">
+    <h2>API contract</h2>
+    <pre>POST /api/context-war
+Content-Type: application/json
+
+{ "case_id": "CW-001",
+  "question": "Does Asha qualify for the Nexa drive?",
+  "documents": [ { "id": "D1", "text": "..." }, ... ] }
+
+200 OK
+{ "case_id": "CW-001", "decision": "eligible", "evidence": ["D1", "D3", "D5"] }</pre>
+    <p>Deterministic and dependency-free: no API keys, no external calls, answered in-process in milliseconds — identical input always returns identical output, well inside the 30-second limit.</p>
+  </section>
+
+  <footer>Built for the Klymb Vibe Code Hackathon (Context War) by Umar Shareef · Source: <a href="https://github.com/umarshareef0165-netizen/klymb-context-war">github.com/umarshareef0165-netizen/klymb-context-war</a> · All students, companies and records are fictional.</footer>
+</div>
+
+<script>
+const PRESETS = {
+  "Demo case": {
+    case_id: "CW-001", question: "Does Asha qualify for the Nexa drive?",
+    documents: [
+      { id: "D1", text: "Nexa drive policy (final): CGPA of at least 7.0 and zero active backlogs." },
+      { id: "D2", text: "Nexa drive policy (draft): CGPA of at least 7.5." },
+      { id: "D3", text: "Official transcript, Asha: CGPA 7.2." },
+      { id: "D4", text: "Message from a senior: Nexa now needs a CGPA of 8.0." },
+      { id: "D5", text: "Exam cell record, Asha: no active backlogs." }
+    ]
+  },
+  "Correction flips it": {
+    case_id: "CW-002", question: "Does Asha qualify for the Nexa drive?",
+    documents: [
+      { id: "D1", text: "Nexa drive policy (final): CGPA of at least 7.5 and zero active backlogs." },
+      { id: "D2", text: "Official transcript, Asha: CGPA 7.8." },
+      { id: "D3", text: "Exam cell record, Asha: 1 active backlog." },
+      { id: "D4", text: "Official correction: Asha has no active backlogs. This replaces the earlier exam cell record." },
+      { id: "D5", text: "Library notice: books due this Friday." }
+    ]
+  },
+  "Equal-authority conflict": {
+    case_id: "CW-003", question: "Does Asha qualify for the Nexa drive?",
+    documents: [
+      { id: "D1", text: "Nexa drive policy (final): CGPA of at least 7.0 and zero active backlogs." },
+      { id: "D2", text: "Official transcript, Asha: CGPA 7.4." },
+      { id: "D3", text: "Official marksheet, Asha: CGPA 6.8." },
+      { id: "D4", text: "Exam cell record, Asha: no active backlogs." }
+    ]
+  },
+  "Missing evidence": {
+    case_id: "CW-004", question: "Does Asha qualify for the Nexa drive?",
+    documents: [
+      { id: "D1", text: "Nexa drive policy (final): CGPA of at least 7.0 and attendance of at least 75%." },
+      { id: "D2", text: "Official transcript, Asha: CGPA 7.6." },
+      { id: "D3", text: "Attendance record, Asha: final attendance awaited." },
+      { id: "D4", text: "Message from a senior: Asha's attendance is definitely above 90%." }
+    ]
+  },
+  "Branch disqualifier": {
+    case_id: "CW-005", question: "Does Asha qualify for the Nexa drive?",
+    documents: [
+      { id: "D1", text: "Nexa drive policy (final): Eligible branches: CSE, IT. Skills required: Python." },
+      { id: "D2", text: "Official record, Asha: branch ECE." },
+      { id: "D3", text: "Resume, Asha: skills include Python and SQL." },
+      { id: "D4", text: "Official transcript, Rohan: branch CSE, CGPA 9.1." }
+    ]
+  }
+};
+const $ = (id) => document.getElementById(id);
+const presetsEl = $("presets");
+Object.keys(PRESETS).forEach((name, i) => {
+  const b = document.createElement("button");
+  b.textContent = name;
+  b.onclick = () => {
+    document.querySelectorAll("#presets button").forEach((x) => x.classList.remove("active"));
+    b.classList.add("active");
+    $("input").value = JSON.stringify(PRESETS[name], null, 2);
+    run();
+  };
+  if (i === 0) b.classList.add("active");
+  presetsEl.appendChild(b);
+});
+$("input").value = JSON.stringify(PRESETS["Demo case"], null, 2);
+
+async function run() {
+  let payload;
+  try { payload = JSON.parse($("input").value); }
+  catch (e) { $("status").textContent = "That JSON does not parse: " + e.message; return; }
+  $("status").textContent = "POSTing to /api/context-war ...";
+  const started = performance.now();
+  try {
+    const res = await fetch("/api/context-war", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const data = await res.json();
+    const ms = Math.max(1, Math.round(performance.now() - started));
+    $("status").textContent = "Answered in " + ms + " ms (limit: 30,000 ms).";
+    $("verdict").innerHTML = '<span class="badge ' + data.decision + '">' + data.decision + "</span>";
+    $("reason").textContent = data.reason || "";
+    $("chips").innerHTML = (data.evidence || []).map((id) => '<span class="chip">' + id + "</span>").join("");
+    const cited = new Set(data.evidence || []);
+    $("docs").innerHTML = (payload.documents || []).map((d) =>
+      '<div class="doc' + (cited.has(d.id) ? " cited" : "") + '"><b>' + d.id + "</b> · " +
+      String(d.text).replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</div>").join("");
+    $("raw").hidden = false;
+    $("raw").textContent = JSON.stringify(data, null, 2);
+  } catch (e) {
+    $("status").textContent = "Request failed: " + e.message;
+  }
+}
+$("run").onclick = run;
+run();
+</script>
+</body>
+</html>
