@@ -1,0 +1,7 @@
+{
+  "name": "klymb-context-war",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Klymb Vibe Code Hackathon — Context War: eligibility agent that cites the smallest proving set of records. POST /api/context-war",
+  "engines": { "node": ">=18" }
+}
